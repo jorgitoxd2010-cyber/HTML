@@ -1,0 +1,149 @@
+
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Escape del Sótano 2D - Prototipo</title>
+    <style>
+        body {
+            background-color: #050505;
+            color: #ff4444;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        canvas {
+            border: 3px solid #333;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.2);
+            background-color: #000;
+        }
+        .ui {
+            margin-bottom: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ui">
+        <h1>ESCAPE DEL SÓTANO</h1>
+        <p>Usa las <b>FLECHAS</b> para moverte. No dejes que te atrape.</p>
+        <h2 id="scoreBoard">Tiempo sobrevivido: 0s</h2>
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreBoard = document.getElementById('scoreBoard');
+
+        // Configuración del Jugador
+        const player = {
+            x: 400,
+            y: 250,
+            size: 20,
+            color: '#00ccff',
+            speed: 4
+        };
+
+        // Configuración del Enemigo
+        const enemy = {
+            x: 50,
+            y: 50,
+            size: 30,
+            color: '#ff0000',
+            speed: 2
+        };
+
+        let frames = 0;
+        let gameOver = false;
+        const keys = {};
+
+        // Escuchar teclado
+        window.addEventListener('keydown', e => keys[e.code] = true);
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        function update() {
+            if (gameOver) return;
+
+            // Movimiento Jugador
+            if (keys['ArrowUp'] && player.y > 0) player.y -= player.speed;
+            if (keys['ArrowDown'] && player.y < canvas.height - player.size) player.y += player.speed;
+            if (keys['ArrowLeft'] && player.x > 0) player.x -= player.speed;
+            if (keys['ArrowRight'] && player.x < canvas.width - player.size) player.x += player.speed;
+
+            // IA del Enemigo (Persecución)
+            let dx = player.x - enemy.x;
+            let dy = player.y - enemy.y;
+            let angle = Math.atan2(dy, dx);
+            
+            enemy.x += Math.cos(angle) * enemy.speed;
+            enemy.y += Math.sin(angle) * enemy.speed;
+
+            // Dificultad progresiva: El enemigo acelera cada 10 segundos
+            frames++;
+            if (frames % 600 === 0) {
+                enemy.speed += 0.3;
+            }
+
+            // Colisión
+            if (Math.abs(player.x - enemy.x) < player.size && Math.abs(player.y - enemy.y) < player.size) {
+                gameOver = true;
+            }
+
+            scoreBoard.innerText = `Tiempo sobrevivido: ${Math.floor(frames/60)}s`;
+        }
+
+        function draw() {
+            // Fondo oscuro
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Efecto de Linterna (Solo se ve lo que rodea al jugador)
+            const gradient = ctx.createRadialGradient(
+                player.x + player.size/2, player.y + player.size/2, 20,
+                player.x + player.size/2, player.y + player.size/2, 150
+            );
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 0.15)');
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0.95)');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Dibujar Jugador
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.size, player.size);
+            ctx.strokeStyle = 'white';
+            ctx.strokeRect(player.x, player.y, player.size, player.size);
+
+            // Dibujar Enemigo (Solo se ve si está cerca de la luz o es rojo brillante)
+            ctx.fillStyle = enemy.color;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = "red";
+            ctx.fillRect(enemy.x, enemy.y, enemy.size, enemy.size);
+            ctx.shadowBlur = 0; // Reset sombra
+
+            if (gameOver) {
+                ctx.fillStyle = "white";
+                ctx.font = "40px Arial";
+                ctx.fillText("¡TE ATRAPÓ!", canvas.width/2 - 120, canvas.height/2);
+                ctx.font = "20px Arial";
+                ctx.fillText("Pulsa F5 para reintentar", canvas.width/2 - 100, canvas.height/2 + 50);
+            }
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        loop();
+    </script>
+</body>
+</html>
